@@ -55,6 +55,34 @@ check('the emptied page is gone', $counts(), ['s2' => 1]);
 check('the deleted link is remembered', $deleted(), ['http://x/b', 'http://x/gone']);
 check('only the unused poster is removed', [is_file("$dir/public/images/tt1.jpeg"), is_file("$dir/public/images/tt2.jpeg")], [false, true]);
 
+// images set by hand, on a title with a non-ASCII name and no IMDb ID
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+$images = fn() => array_map('basename', glob("$dir/public/images/custom-*"));
+db_update(fn($db) => save_source($db, $source('s3', [item('e', 'Élan', null)])));
+set_custom_image(all_items()['e'], 'poster', $png);
+$first = all_items()['e']['poster'];
+check('a custom poster is saved and found by title', [$first], array_map(fn($f) => "images/$f", $images()));
+set_custom_image(all_items()['e'], 'poster', $png);
+check('replacing it removes the old file and uses a new name', [count($images()), all_items()['e']['poster'] !== $first], [1, true]);
+$current = all_items()['e']['poster'];
+touch("$dir/public/images/fetched.png");
+set_artwork(artwork_key(all_items()['e']), 'poster', 'images/fetched.png', false);
+check('a fetched image does not replace it', [all_items()['e']['poster'], is_file("$dir/public/images/fetched.png")], [$current, false]);
+try {
+    set_custom_image(all_items()['e'], 'poster', '<?php echo 1;');
+    check('a file that is not an image is refused', false, true);
+} catch (InvalidArgumentException) {
+}
+check('and changes nothing', all_items()['e']['poster'], $current);
+delete_items(fn($it) => $it['id'] === 'a');
+check('deleting another title keeps it', count($images()), 1);
+set_custom_image(all_items()['e'], 'background', $png);
+reset_image(all_items()['e'], 'poster');
+check('reset removes only that image', [all_items()['e']['poster'], count($images())], [null, 1]);
+delete_items(fn($it) => $it['id'] === 'e');
+check('deleting the title removes its images', $images(), []);
+
+db_update(fn($db) => save_source($db, $source('s2', [item('a', 'alpha', 'tt2')])));
 db_update(fn($db) => $db->exec("DELETE FROM sources WHERE id = 's2'"));
 check('deleting a page deletes its items', (int) db()->query('SELECT COUNT(*) FROM items')->fetchColumn(), 0);
 echo "OK\n";

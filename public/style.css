@@ -1,0 +1,81 @@
+/* Admin page. Colors match the TV app (googletv/.../ui/theme/Color.kt). */
+:root {
+    color-scheme: dark;
+    --bg: #0a0b10; --surface: #14161e; --raised: #1c1f2a; --line: #2a2e3c;
+    --text: #f3f4f8; --soft: #b0b4c1; --accent: #f5b83d; --on-accent: #1a1407; --error: #ff7a70; --success: #6fd39a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+a { color: var(--accent); }
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 26px; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .topbar { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+main { padding-bottom: 48px; }
+.muted { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding-block: 14px; margin-bottom: 16px; }
+.topbar strong { font-size: 17px; }
+.topbar nav { display: flex; gap: 4px; }
+.topbar nav a { padding: 6px 12px; border-radius: 6px; color: var(--soft); text-decoration: none; }
+.topbar nav a:hover { color: var(--text); }
+.topbar nav a[aria-current] { color: var(--text); background: var(--raised); }
+
+.msg { padding: 10px 14px; margin-bottom: 20px; border-radius: 8px; background: var(--raised); color: var(--success); overflow-wrap: anywhere; }
+.msg.err { color: var(--error); }
+
+input, select, button { font: inherit; color: inherit; }
+input[type=url], input[type=search], select { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+input::placeholder { color: var(--soft); opacity: 1; }
+input[type=file] { width: 100%; color: var(--soft); }
+button, ::file-selector-button { padding: 7px 14px; border: 0; border-radius: 6px; font: inherit; color: var(--text); background: var(--line); cursor: pointer; white-space: nowrap; }
+::file-selector-button { margin-right: 10px; }
+button:hover, ::file-selector-button:hover { filter: brightness(1.15); }
+button.primary { color: var(--on-accent); background: var(--accent); font-weight: 600; }
+button.danger { color: var(--error); background: none; }
+button.danger:hover { background: var(--raised); }
+button:disabled { opacity: .6; cursor: wait; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
+.bar .grow { flex: 1 1 240px; }
+.bar label { display: flex; align-items: center; gap: 6px; }
+.panel { padding: 18px; margin-bottom: 24px; border-radius: 10px; background: var(--surface); }
+.panel p { margin: 10px 0 0; }
+.panel .bar { margin: 12px 0 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; padding: 0; margin: 0; list-style: none; }
+.grid a { display: block; color: inherit; text-decoration: none; }
+.grid a:hover .poster { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid .name { margin-top: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.grid .warn { color: var(--accent); font-size: 13px; }
+.poster, .background { display: grid; place-items: center; width: 100%; overflow: hidden; border-radius: 8px; background: var(--raised); color: var(--soft); font-size: 13px; text-align: center; }
+.poster { aspect-ratio: 2 / 3; }
+.background { aspect-ratio: 16 / 9; }
+.poster img, .background img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.back { display: inline-block; margin-bottom: 14px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-bottom: 28px; }
+.images .panel { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: start; margin: 0; }
+.images form { display: grid; gap: 10px; justify-items: start; margin-top: 12px; }
+.images form label { width: 100%; }
+.images input[type=url] { display: block; width: 100%; margin-top: 4px; }
+
+.scroll { overflow-x: auto; margin-bottom: 24px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--soft); font-size: 13px; font-weight: 600; }
+td.actions { white-space: nowrap; text-align: right; }
+td form { display: inline; }
+td button { padding: 3px 10px; font-size: 13px; }
+td .muted { min-width: 180px; }
+code { padding: 1px 5px; border-radius: 4px; background: var(--raised); font-size: 13px; }
+
+@media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+    .images .panel { grid-template-columns: 1fr; }
+    .images .poster { max-width: 170px; }
+}

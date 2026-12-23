@@ -40,7 +40,7 @@ function db_create(PDO $db): void
             source_id TEXT NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
             PRIMARY KEY (source_id, id) -- two pages can list the same file
         );
-        CREATE TABLE artwork (imdb_id TEXT PRIMARY KEY, poster TEXT, background TEXT);
+        CREATE TABLE artwork (imdb_id TEXT PRIMARY KEY, poster TEXT, background TEXT); -- see artwork_key()
         CREATE TABLE deleted (url TEXT PRIMARY KEY, deleted_at TEXT NOT NULL);
         PRAGMA user_version = 1;
     ');
@@ -85,11 +85,14 @@ function all_sources(): array
 // Every item of every source in one list keyed by id, sorted by title, season, episode.
 function all_items(): array
 {
-    $rows = db()->query('SELECT i.id, i.title, type, year, season, episode, quality, version, i.imdb_id, label, i.url, poster, background, source_id
-                         FROM items i JOIN sources s ON s.id = i.source_id LEFT JOIN artwork a ON a.imdb_id = i.imdb_id
+    $rows = db()->query('SELECT i.id, i.title, type, year, season, episode, quality, version, imdb_id, label, i.url, NULL AS poster, NULL AS background, source_id
+                         FROM items i JOIN sources s ON s.id = i.source_id
                          ORDER BY s.rowid, i.rowid')->fetchAll();
     $items = array_column($rows, null, 'id');
-    // sorted here because SQLite only lowercases ASCII
+    // joined here because SQLite can't build the title keys: it only lowercases ASCII
+    $artwork = db()->query('SELECT imdb_id, poster, background FROM artwork')->fetchAll(PDO::FETCH_UNIQUE);
+    $items = array_map(fn($it) => array_merge($it, $artwork[artwork_key($it)] ?? []), $items);
+    // sorted here for the same reason
     uasort($items, fn($a, $b) => [mb_strtolower($a['title']), $a['season'], $a['episode'], $a['quality'], $a['version']]
                              <=> [mb_strtolower($b['title']), $b['season'], $b['episode'], $b['quality'], $b['version']]);
     return $items;

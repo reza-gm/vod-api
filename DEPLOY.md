@@ -8,7 +8,7 @@ To use another address, change `vodApiBaseUrl` in the TV app and rebuild it.
 | Path in `/var/www/vod-api` | What it is | In git |
 |---|---|---|
 | `public/` | The only folder Apache serves | yes |
-| `public/images/` | Downloaded posters and backgrounds | no |
+| `public/images/` | Posters and backgrounds, downloaded or uploaded | no |
 | `data/library.sqlite` | The database, created on the first request | no |
 | `secret.php` | API key and admin password | no |
 | `config.php` | Other settings | yes |
@@ -76,6 +76,14 @@ sudo chown -R www-data:www-data data public/images
 sudo chown root:www-data secret.php
 sudo chmod 640 secret.php
 ```
+
+PHP accepts uploads up to 2 MB by default. To upload bigger images on the admin page:
+
+```bash
+printf 'upload_max_filesize = 10M\npost_max_size = 12M\n' | sudo tee /etc/php/$V/apache2/conf.d/90-vod-api.ini
+```
+
+`$V` comes from step 1. This applies to every site on the server, and takes effect when Apache restarts (step 6).
 
 ### 6. Create the Apache site
 
@@ -169,7 +177,7 @@ sudo tail -n 20 /var/log/apache2/vod-api-error.log
 | `syntax error ... secret.php` | Each value needs quotes around it and a comma after it. |
 | Images give 404 | They must be directly in `public/images/`, not in a folder inside it, and match the names in the database. |
 
-If the images are lost, download them again. "Fetch missing images" skips titles the database already has images for,
+If the images are lost, download them again (images you set by hand only come back from a backup). "Fetch missing images" skips titles the database already has images for,
 so clear those records first (this doesn't touch the movies or series), then click it on the admin page:
 
 ```bash
