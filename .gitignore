@@ -1,0 +1,5 @@
+/.idea/
+/secret.php
+/data/*
+!/data/.htaccess
+/public/images/
