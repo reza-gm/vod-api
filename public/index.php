@@ -30,6 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $url = array_column(all_sources(), 'url', 'id')[$id] ?? throw new RuntimeException('Unknown page.');
                 $msg = 'Rescanned: found ' . scan_source($url) . ' items, ' . update_artwork() . ' titles got new images.';
                 break;
+            case 'change_domain':
+                [$fileCount, $pageCount] = change_domain($_POST['from'] ?? '', $_POST['to'] ?? '');
+                $msg = 'Changed ' . url_base($_POST['from']) . ' to ' . url_base(trim($_POST['to'])) . ". Files: $fileCount, pages: $pageCount.";
+                break;
             case 'artwork':
                 $msg = 'Downloaded images for ' . update_artwork() . ' titles.';
                 break;
@@ -87,13 +91,17 @@ function posted_image(): string
 }
 
 $sources = all_sources();
+$items = all_items();
 $titles = [];
-foreach (all_items() as $it) $titles[title_key($it)][] = $it;
+foreach ($items as $it) $titles[title_key($it)][] = $it;
 
 $key = $_GET['title'] ?? '';
 $files = $titles[$key] ?? []; // the title page's files
 $view = $files ? 'title' : ($_GET['view'] ?? 'library');
 $year = fn(array $files) => current(array_filter(array_column($files, 'year')));
+// addresses in use => number of files, 0 for a site that only has a scanned page
+$bases = fn(array $rows) => array_count_values(array_filter(array_map(fn($row) => url_base($row['url']), $rows)));
+$domains = $bases($items) + array_fill_keys(array_keys($bases($sources)), 0);
 $plural = fn(int $n, string $word) => "$n $word" . ($n === 1 ? '' : 's');
 ?>
 <!doctype html>
@@ -226,6 +234,22 @@ $plural = fn(int $n, string $word) => "$n $word" . ($n === 1 ? '' : 's');
             <?php endforeach ?>
             </tbody>
         </table></div>
+    <?php endif ?>
+
+    <?php if ($domains): ?>
+        <section class="panel">
+            <h2>Change a domain</h2>
+            <form method="post" class="bar" data-busy="Changing…">
+                <input type="hidden" name="action" value="change_domain">
+                <select class="grow" name="from" aria-label="Current address">
+                    <?php foreach ($domains as $base => $n): ?><option value="<?= h($base) ?>"><?= h("$base (" . $plural($n, 'file') . ')') ?></option><?php endforeach ?>
+                </select>
+                <span aria-hidden="true">→</span>
+                <input class="grow" type="url" name="to" placeholder="https://new-domain.org" aria-label="New address" required>
+                <button class="primary">Change domain</button>
+            </form>
+            <p class="muted">For when a site moves. Updates every file and scanned page on that address. Only the domain changes: folders and file names stay the same, so you can paste any link from the new site.</p>
+        </section>
     <?php endif ?>
 
 <?php elseif ($view === 'api'): ?>

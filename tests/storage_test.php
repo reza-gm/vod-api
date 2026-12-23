@@ -85,4 +85,34 @@ check('deleting the title removes its images', $images(), []);
 db_update(fn($db) => save_source($db, $source('s2', [item('a', 'alpha', 'tt2')])));
 db_update(fn($db) => $db->exec("DELETE FROM sources WHERE id = 's2'"));
 check('deleting a page deletes its items', (int) db()->query('SELECT COUNT(*) FROM items')->fetchColumn(), 0);
+
+// a site moves: old.x -> new.x
+$link = fn(string $url) => ['id' => item_id($url), 'url' => $url] + item('x', 'Moved', null);
+$page = fn(string $url, array $links) => ['id' => source_id($url), 'url' => $url, 'items' => array_map($link, $links)] + $source('p', []);
+$urls = fn(string $table) => db()->query("SELECT url FROM $table ORDER BY url")->fetchAll(PDO::FETCH_COLUMN);
+db_update(function ($db) use ($page) {
+    $db->exec("DELETE FROM deleted; INSERT INTO deleted VALUES ('https://old.x/gone.mkv', '')");
+    save_source($db, $page('https://old.x/s/', ['https://OLD.x/s/1.mkv?a=https://old.x/', 'https://old.x.evil/2.mkv', 'https://old.x:81/3.mkv']));
+    save_source($db, $page('https://other.x/', ['https://old.x/4.mkv']));
+});
+check('domain: counts', change_domain('https://old.x', ' https://New.x/any/path '), [2, 1]);
+check('domain: only that exact address changes', $urls('items'),
+    ['https://new.x/4.mkv', 'https://new.x/s/1.mkv?a=https://old.x/', 'https://old.x.evil/2.mkv', 'https://old.x:81/3.mkv']);
+check('domain: pages', $urls('sources'), ['https://new.x/s/', 'https://other.x/']);
+check('domain: deleted links stay deleted', $urls('deleted'), ['https://new.x/gone.mkv']);
+$ids = fn() => array_map(fn($it) => [$it['id'] === item_id($it['url']), isset($counts()[$it['source_id']])], array_values(all_items()));
+check('domain: ids match the new URLs, as a rescan expects', [$ids(), isset($counts()[source_id('https://new.x/s/')])], [array_fill(0, 4, [true, true]), true]);
+
+// the old page is still in the library, but the new one was scanned already
+db_update(fn($db) => save_source($db, $page('https://old.x/s/', ['https://old.x/s/1.mkv?a=https://old.x/', 'https://old.x/s/5.mkv'])));
+change_domain('https://old.x', 'https://new.x');
+check('domain: merges into an already scanned page', [$urls('sources'), count($urls('items')), count(all_items())], [['https://new.x/s/', 'https://other.x/'], 5, 5]);
+check('domain: no broken references', db()->query('PRAGMA foreign_key_check')->fetchAll(), []);
+foreach ([['https://new.x', 'nonsense'], ['https://new.x', 'https://NEW.x/'], ['https://unused.x', 'https://y.x']] as [$from, $to]) {
+    try {
+        change_domain($from, $to);
+        check("domain: $from to $to is refused", false, true);
+    } catch (InvalidArgumentException | RuntimeException) {
+    }
+}
 echo "OK\n";
